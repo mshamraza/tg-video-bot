@@ -435,15 +435,25 @@ class Health(BaseHTTPRequestHandler):
 
 
 def set_webhook():
+    """Point Telegram at this service. Never drop queued updates: on a free host the
+    message that wakes the service is usually still queued when we boot."""
     url = "%s/webhook" % WEBHOOK_URL
-    payload = {"url": url, "allowed_updates": ["message"], "drop_pending_updates": True}
+    try:
+        info = requests.get("%s/getWebhookInfo" % API, timeout=20).json()
+        current = (info.get("result") or {}).get("url")
+        if current == url and WEBHOOK_SECRET:
+            print("webhook already correct: %s" % url, flush=True)
+            return
+    except Exception:
+        pass
+    payload = {"url": url, "allowed_updates": ["message"], "drop_pending_updates": False}
     if WEBHOOK_SECRET:
         payload["secret_token"] = WEBHOOK_SECRET
     try:
         r = requests.post("%s/setWebhook" % API, json=payload, timeout=30).json()
         print("setWebhook -> %s: %s" % (url, r), flush=True)
     except Exception as exc:
-        print("setWebhook failed:", exc, flush=True)
+        print("setWebhook failed: %s" % (exc,), flush=True)
 
 
 def main():
