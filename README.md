@@ -18,6 +18,8 @@ Send a link, get the video back as a file. Built on yt-dlp, raw Bot API, no fram
 | `WEBHOOK_SECRET` | no | random string, sent to Telegram as the webhook secret and checked on each POST |
 | `PORT` | no | port to bind (Render sets it; default 10000) |
 | `COOKIES_B64` | no | base64 of a cookies.txt for login-only sites |
+| `ALLOWED_CHAT_IDS` | no | comma-separated chat ids the bot answers. Empty: the first chat to write pins itself and everyone else gets one short refusal. |
+| `SELFTEST` | no | `0` turns off the startup download self-test |
 
 ## Run locally
 ```

@@ -36,6 +36,10 @@ SELFTEST_URL = os.environ.get(
     "https://www.facebook.com/reel/1702560974613548",
 ).strip()
 SELFTEST = os.environ.get("SELFTEST", "1") != "0"
+# Only these chats get answers. Empty means the first chat to write pins itself.
+ALLOWED_CHATS = {c.strip() for c in os.environ.get("ALLOWED_CHAT_IDS", "").split(",") if c.strip()}
+_pinned = set(ALLOWED_CHATS)
+_pin_lock = threading.Lock()
 
 URL_RE = re.compile(r"https?://[^\s<>\"']+")
 
@@ -239,6 +243,25 @@ def download(url):
     }
 
 
+def host_of(url):
+    try:
+        return url.split("//", 1)[-1].split("/", 1)[0]
+    except Exception:
+        return "?"
+
+
+def is_allowed(chat_id):
+    cid = str(chat_id)
+    with _pin_lock:
+        if ALLOWED_CHATS:
+            return cid in ALLOWED_CHATS
+        if not _pinned:
+            _pinned.add(cid)
+            print("pinned first chat=%s" % cid, flush=True)
+            return True
+        return cid in _pinned
+
+
 def fmt_dur(seconds):
     seconds = max(0, int(seconds or 0))
     if not seconds:
@@ -297,8 +320,13 @@ def handle_message(msg):
                text="ابعتلي لينك الفيديو وأنا أرجعهولك ملف.", disable_web_page_preview=True)
         return
 
+    if not is_allowed(chat_id):
+        print("refused chat=%s (not on the allow-list)" % chat_id, flush=True)
+        tg("sendMessage", chat_id=chat_id, text="البوت ده خاص بصاحبه بس.")
+        return
+
     url = match.group(0).rstrip(").,،")
-    print("incoming chat=%s url=%s" % (chat_id, url), flush=True)
+    print("incoming chat=%s host=%s" % (chat_id, host_of(url)), flush=True)
     tg("sendMessage", chat_id=chat_id, text="⏳ بجيب الفيديو...")
     try:
         res = download(url)
