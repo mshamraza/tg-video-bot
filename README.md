@@ -41,8 +41,15 @@ Render builds from a public git repo, so the code lives at
 7. Check: `GET /` returns `ok`; then `curl "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"`
    should show that URL with `pending_update_count: 0` and no `last_error_message`.
 
-If the service name is taken, Render picks a different subdomain: read the real URL from the
-dashboard and set `WEBHOOK_URL` to it, then redeploy.
+If the service name is taken, Render appends a suffix: read the real URL from the dashboard and
+set `WEBHOOK_URL` to it, then redeploy. (This is exactly what happened here: the service is
+`https://tg-video-bot-5aup.onrender.com`.)
+
+Public-repo services do not auto-deploy on push. After a push: dashboard -> Manual Deploy ->
+Deploy latest commit.
+
+At startup the bot logs one download self-test (`selftest ok: WxH Ns X MB in Ts`), so a broken
+image shows up in the logs immediately. Set `SELFTEST=0` to turn it off.
 
 ### Free tier behaviour
 - Sleeps after 15 idle minutes, wakes on the next inbound request in about a minute. In webhook
