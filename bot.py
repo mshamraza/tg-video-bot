@@ -26,6 +26,11 @@ COOKIES_PATH = os.environ.get("COOKIES_FILE") or "/tmp/cookies.txt"
 PORT = int(os.environ.get("PORT", "7860"))
 WEBHOOK_URL = os.environ.get("WEBHOOK_URL", "").strip().rstrip("/")
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip()
+SELFTEST_URL = os.environ.get(
+    "SELFTEST_URL",
+    "https://www.facebook.com/reel/1702560974613548",
+).strip()
+SELFTEST = os.environ.get("SELFTEST", "1") != "0"
 
 URL_RE = re.compile(r"https?://[^\s<>\"']+")
 
@@ -319,6 +324,21 @@ def safe_handle(msg):
         traceback.print_exc()
 
 
+def self_test():
+    """One download at startup, logged, so a broken image shows up in the logs."""
+    started = time.time()
+    try:
+        res = download(SELFTEST_URL)
+        print("selftest ok: %sx%s %ds %.2fMB in %.1fs" % (
+            res["width"], res["height"], res["duration"],
+            res["size"] / 1048576.0, time.time() - started), flush=True)
+        shutil.rmtree(res["tmpdir"], ignore_errors=True)
+    except BotError as exc:
+        print("selftest failed: %s" % exc.reason, flush=True)
+    except Exception as exc:
+        print("selftest error: %r" % (exc,), flush=True)
+
+
 def poll_loop():
     offset = None
     while True:
@@ -394,6 +414,8 @@ def main():
         target=lambda: ThreadingHTTPServer(("0.0.0.0", PORT), Health).serve_forever(),
         daemon=True,
     ).start()
+    if SELFTEST:
+        threading.Thread(target=self_test, daemon=True).start()
     if WEBHOOK_URL:
         set_webhook()
         print("bot running in webhook mode on :%d" % PORT, flush=True)
