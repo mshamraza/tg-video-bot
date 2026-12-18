@@ -25,7 +25,27 @@ BOT_TOKEN=123:abc python3 bot.py
 ```
 
 ## Deploy on Render (free, no card)
-1. New > Web Service, pick the public repo, Runtime: Docker.
-2. Instance type: Free.
-3. Env: `BOT_TOKEN`, `WEBHOOK_URL` = the service URL, `WEBHOOK_SECRET` = any random string.
-4. Deploy. Health check: `GET /` returns `ok`.
+
+Render builds from a public git repo, so the code lives at
+`https://github.com/<account>/tg-video-bot` (public, no secrets in it).
+
+1. dashboard.render.com -> New -> Web Service -> **Public Git repository** -> paste the repo URL.
+2. Name: `tg-video-bot` (the service URL becomes `https://tg-video-bot.onrender.com`).
+3. Region: Frankfurt. Branch: `main`. Runtime: **Docker** (Dockerfile is in the repo).
+4. Instance type: **Free**.
+5. Environment variables:
+   - `BOT_TOKEN` = the token from @BotFather
+   - `WEBHOOK_URL` = the service URL, e.g. `https://tg-video-bot.onrender.com`
+   - `WEBHOOK_SECRET` = any random string (Telegram echoes it back on every POST; the bot rejects POSTs without it)
+6. Create Web Service. First build takes a few minutes.
+7. Check: `GET /` returns `ok`; then `curl "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"`
+   should show that URL with `pending_update_count: 0` and no `last_error_message`.
+
+If the service name is taken, Render picks a different subdomain: read the real URL from the
+dashboard and set `WEBHOOK_URL` to it, then redeploy.
+
+### Free tier behaviour
+- Sleeps after 15 idle minutes, wakes on the next inbound request in about a minute. In webhook
+  mode Telegram's own POST is that request, and Telegram retries, so nothing is lost.
+- 750 instance-hours a month (enough for one always-on service), 512 MB RAM, no card.
+- Render may suspend a free service that initiates unusually heavy outbound traffic.
