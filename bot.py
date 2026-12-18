@@ -24,10 +24,12 @@ MAX_UPLOAD = 50 * 1024 * 1024  # Telegram Bot API upload limit for bots
 SIZE_BUDGET = 42 * 1024 * 1024  # leave room for audio track when merging
 COOKIES_PATH = os.environ.get("COOKIES_FILE") or "/tmp/cookies.txt"
 PORT = int(os.environ.get("PORT", "7860"))
-# Render sets RENDER_EXTERNAL_URL to the service's real public URL; trust it over the
-# hand-set WEBHOOK_URL so a mistyped env var can never point Telegram at the wrong host.
+# Where Telegram should POST. Order: Render's own injected URL, then the env var, then the
+# known service URL. A mistyped env var can never win over Render's own URL.
+DEFAULT_WEBHOOK_URL = "https://tg-video-bot-5aup.onrender.com"
 WEBHOOK_URL = (os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
-               or os.environ.get("WEBHOOK_URL", "").strip().rstrip("/"))
+               or os.environ.get("WEBHOOK_URL", "").strip().rstrip("/")
+               or DEFAULT_WEBHOOK_URL)
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip()
 SELFTEST_URL = os.environ.get(
     "SELFTEST_URL",
@@ -411,7 +413,7 @@ def set_webhook():
         payload["secret_token"] = WEBHOOK_SECRET
     try:
         r = requests.post("%s/setWebhook" % API, json=payload, timeout=30).json()
-        print("setWebhook:", r, flush=True)
+        print("setWebhook -> %s: %s" % (url, r), flush=True)
     except Exception as exc:
         print("setWebhook failed:", exc, flush=True)
 
