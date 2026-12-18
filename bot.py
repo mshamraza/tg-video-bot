@@ -293,10 +293,12 @@ def handle_message(msg):
         return
 
     url = match.group(0).rstrip(").,،")
+    print("incoming chat=%s url=%s" % (chat_id, url), flush=True)
     tg("sendMessage", chat_id=chat_id, text="⏳ بجيب الفيديو...")
     try:
         res = download(url)
     except BotError as exc:
+        print("download refused chat=%s: %s" % (chat_id, exc.reason), flush=True)
         body = "مقدرتش: %s" % exc.reason
         if exc.link:
             body += "\n%s" % exc.link
@@ -310,7 +312,11 @@ def handle_message(msg):
     dur = fmt_dur(res["duration"])
     caption = res["title"] + ("\n" + dur if dur else "")
     try:
+        print("download ok chat=%s %.2fMB %sx%s %ds -> sending" % (
+            chat_id, res["size"] / 1048576.0, res["width"], res["height"],
+            res["duration"]), flush=True)
         if not send_video(chat_id, res, caption):
+            print("upload too large chat=%s, sent link instead" % chat_id, flush=True)
             tg("sendMessage", chat_id=chat_id,
                text="الفيديو كبير على الرفع، ده اللينك المباشر:\n%s" % (res["direct"] or res["webpage"]))
     finally:
