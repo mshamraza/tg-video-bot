@@ -24,7 +24,10 @@ MAX_UPLOAD = 50 * 1024 * 1024  # Telegram Bot API upload limit for bots
 SIZE_BUDGET = 42 * 1024 * 1024  # leave room for audio track when merging
 COOKIES_PATH = os.environ.get("COOKIES_FILE") or "/tmp/cookies.txt"
 PORT = int(os.environ.get("PORT", "7860"))
-WEBHOOK_URL = os.environ.get("WEBHOOK_URL", "").strip().rstrip("/")
+# Render sets RENDER_EXTERNAL_URL to the service's real public URL; trust it over the
+# hand-set WEBHOOK_URL so a mistyped env var can never point Telegram at the wrong host.
+WEBHOOK_URL = (os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+               or os.environ.get("WEBHOOK_URL", "").strip().rstrip("/"))
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip()
 SELFTEST_URL = os.environ.get(
     "SELFTEST_URL",
